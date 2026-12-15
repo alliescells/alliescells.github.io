@@ -349,18 +349,21 @@ var S=[
   slots:[], //sl('micro_hero.png','[describe image]',1),sl('micro_01.png'),sl('micro_02.png'),sl('micro_03.png'),sl('micro_04.png'),sl('micro_05.png')
   meta:''}, //<em>Gear:</em> [scope, camera]. <em>Technique:</em> [brightfield, darkfield, DIC].
 
- {name:'Programming',org:'· Plate 3 ·',sprite:'python.png',src:'',frames:1,
-  blurb:'Games and prototypes you can play.',
-  body:'<p>While I am still learning R, I have at least a decade of experience with Python. My current project is a classic Rogue-like dungeon crawler, with retro/modern blend graphics. It\'s very much a work-in-progress, but I\'m enjoying it so far! It is an entirely custom rendering engine, using OpenGL shading language, and a semi-ground up game engine, built off python-TCOD. TCOD provides sprite-sheet access, some pathfinding and AI management, and pre-render shadow logic. Hopefully, I will move away from TCOD (though it is a GREAT module) as I want to fully construct everything!</p> <p>If you don\'t know much about Python, it\'s a flexible and relatively easy-to-use programming language. There is a higher cost of execution performance compared to languages like C or C++. Unlike those languages, which are typically compiled ahead of time into native machine code, Python is TYPICALLY compiled into bytecode that is executed by an interpreter. This adds additional runtime overhead, sacrificing execution speed in exchange for portability and ease of development. </p> <p>Limitation is the mother of creativity, in my mind. I could learn C, sure, but I love Python, and I know it\'s capable of so much more than people expect. I think the fact I can get stable 60FPS without PyGame in a custom Python render/game engine is proof of that.</p>',
-  slots:[sl('doa.gif','DOA Title Card!',1),sl('doa-demo.png'),sl('doa-demo1.png')],
-  meta:'<em>Check my GitHub, linked below! I\'ll be adding more eventually...</em>'},
-
- {name:'Portfolio',org:' · Plate 4 ·',sprite:'portfolio.png',src:'',frames:1,
+ {name:'Portfolio',org:' · Plate 3 ·',sprite:'portfolio.png',src:'',frames:1,
   blurb:'CV and documents.',
   body:'<p>My CV and other documents.</p>'+
    docsHtml(),
   slots:[],
-  meta:''}
+  meta:''},
+
+
+ {name:'Programming',org:'· Plate 4 ·',sprite:'python.png',src:'',frames:1,
+  blurb:'Games and prototypes you can play.',
+  body:'<p>While I am still learning R, I have at least a decade of experience with Python. My current project is a classic Rogue-like dungeon crawler, with retro/modern blend graphics. It\'s very much a work-in-progress, but I\'m enjoying it so far! It is an entirely custom rendering engine, using OpenGL shading language, and a semi-ground up game engine, built off python-TCOD. TCOD provides sprite-sheet access, some pathfinding and AI management, and pre-render shadow logic. Hopefully, I will move away from TCOD (though it is a GREAT module) as I want to fully construct everything!</p> <p>If you don\'t know much about Python, it\'s a flexible and relatively easy-to-use programming language. There is a higher cost of execution performance compared to languages like C or C++. Unlike those languages, which are typically compiled ahead of time into native machine code, Python is TYPICALLY compiled into bytecode that is executed by an interpreter. This adds additional runtime overhead, sacrificing execution speed in exchange for portability and ease of development. </p> <p>Limitation is the mother of creativity, in my mind. I could learn C, sure, but I love Python, and I know it\'s capable of so much more than people expect. I think the fact I can get stable 60FPS without PyGame in a custom Python render/game engine is proof of that.</p>',
+  slots:[sl('doa.gif','DOA Title Card!',1),sl('doa-demo.png'),sl('doa-demo1.png')],
+  meta:'<em>Check my GitHub, linked below! I\'ll be adding more eventually...</em>'}
+
+
 
 ];
 var HOME=[[.29,.39],[.71,.40],[.30,.73],[.70,.72]],COL=['#9be564','#ffb13b','#ff6f9c','#5fe0d0'];
