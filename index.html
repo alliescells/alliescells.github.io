@@ -496,7 +496,7 @@ addEventListener('orientationchange',function(){tilt.b0=null});
 
 /* Pixel-rendered dish: low-res canvas scaled up crisp. */
 var cv=$('cv'),g=cv.getContext('2d'),N=176,P=[],SPK=[],mx=null,my=null,sx=.5,sy=.5,t=0,prev=performance.now();
-cv.width=cv.height=N;
+cv.width=cv.height=N;cv.style.willChange='transform'; /* the background drifts by transform, so keep it on its own GPU layer */
 var cc=$('cc'),gc=cc.getContext('2d'),CK=8; /* cell canvas = background size x CK */
 
 /* Use the hand-made background image. No procedural background is generated. */
@@ -561,17 +561,17 @@ function collideCells(){
         c.w=(c.w||0)+(ax*qy-ay*qx)*.00004});
     }}
 }
-/* Tap a microbe and it crumbles: the sprite breaks into its own 2x2-pixel pieces, which come away from the edges first,
-   drift slowly apart, tumble, shrink, grey and fade (about 1.8 s). A fresh random cell then fades in somewhere else on the
+/* Tap a microbe and it dies and falls apart (lysis): it stops, greys, and its body loosens into its own 2x2-pixel pieces,
+   edges first, which barely separate as they shrink a little and fade (about 2.6 s). A fresh random cell then fades in somewhere else on the
    plate, so the population stays the same. The nearest cell within a generous radius is picked, since they're small and blurred. */
-var DIE_MS=1800,BIT=2; /* BIT = piece size in sprite pixels */
+var DIE_MS=4000,BIT=2; /* BIT = piece size in sprite pixels */
 function dishToCell(e){var r=dish.getBoundingClientRect();return {u:.5+((e.clientX-r.left)/r.width-.5)/1.05,v:.5+((e.clientY-r.top)/r.height-.5)/1.05,W:r.width}} /* cell canvas is scaled 1.05 about the centre */
 function nearestCell(p){var R=Math.max(.045,30/p.W),best=null,bd=R;C.forEach(function(c){if(!c.kd||c.dying||(c.born&&performance.now()-c.born<600))return;var d=Math.hypot(c.u-p.u,c.v-p.v);if(d<bd){bd=d;best=c}});return best}
 function killCell(c){
   c.dying=performance.now();c.bits=[];var nb=Math.ceil(CF/BIT),mid=CF/2,maxd=Math.hypot(mid,mid);
   for(var i=0;i<nb;i++)for(var j=0;j<nb;j++){var cx=i*BIT+BIT/2-mid,cy=j*BIT+BIT/2-mid,dd=Math.hypot(cx,cy);
-    c.bits.push({i:i,j:j,cx:cx,cy:cy,dir:Math.atan2(cy,cx)+(Math.random()-.5)*.9,spd:.18+Math.random()*.3,spin:(Math.random()-.5)*2.4,
-      delay:(1-dd/maxd)*.4+Math.random()*.12})} /* outer pieces go first */
+    c.bits.push({i:i,j:j,cx:cx,cy:cy,dir:Math.atan2(cy,cx)+(Math.random()-.5)*.9,spd:.03+Math.random()*.3,spin:(Math.random()-.5)*.35,
+      delay:(1-dd/maxd)*.25+Math.random()*.15})} /* outer pieces go first */
 }
 function respawnCell(c){
   /* the new cell enters from just past the rim of the plate (hidden under its edge), heading inward, and fades in as it comes */
@@ -587,16 +587,16 @@ function drawDying(c,fr,w,now){
   if(c.kd==='flag'&&c.fq){gc.setTransform(CK,0,0,CK,0,0);gc.strokeStyle=col.flag;
     c.fq.forEach(function(Q,fi){var M=Q.length;for(var i=1;i<M;i++){
       var dl=(1-i/M)*.3+((i*7+fi*13)%5)*.03,kk=Math.max(0,Math.min(1,(k-dl)/.7)),e=1-(1-kk)*(1-kk),
-          an=((i*2.39+fi*1.7)%6.283),dx=Math.cos(an)*ps*1.6*e,dy=Math.sin(an)*ps*1.6*e;
+          an=((i*2.39+fi*1.7)%6.283),dx=Math.cos(an)*ps*.45*e,dy=Math.sin(an)*ps*.45*e;
       gc.globalAlpha=c.a*Math.pow(1-kk,1.4);gc.lineWidth=(.42-.24*(i/M))*(c.nf>2?.8:1)*(1-.5*kk);
       gc.beginPath();gc.moveTo(Q[i-1][0]+dx,Q[i-1][1]+dy);gc.lineTo(Q[i][0]+dx,Q[i][1]+dy);gc.stroke()}})}
   /* cilia come loose, frozen mid-beat, and drift outward as they fade */
   if(c.kd==='cilia'){var CI=ciliaLayout(w,ps);gc.setTransform(CK,0,0,CK,c.u*N*CK,c.v*N*CK);gc.rotate(c.ang);gc.strokeStyle=col.cilia;gc.lineWidth=.15;
     CI.forEach(function(q,j){var dl=((j*7)%10)/10*.3,kk=Math.max(0,Math.min(1,(k-dl)/.65)),e=1-(1-kk)*(1-kk),P2=ciliumPath(q,c.cyc||0),
-      ox=q.nx*ps*1.4*e,oy=q.ny*ps*1.4*e;gc.globalAlpha=c.a*Math.pow(1-kk,1.4);
+      ox=q.nx*ps*.4*e,oy=q.ny*ps*.4*e;gc.globalAlpha=c.a*Math.pow(1-kk,1.4);
       gc.beginPath();gc.moveTo(q.x+ox,q.y+oy);gc.quadraticCurveTo(P2[0]+ox,P2[1]+oy,P2[2]+ox,P2[3]+oy);gc.stroke()})}
   c.bits.forEach(function(b){
-    var kk=Math.max(0,Math.min(1,(k-b.delay)/(1-b.delay))),e=1-(1-kk)*(1-kk),sc=1-.55*kk;
+    var kk=Math.max(0,Math.min(1,(k-b.delay)/(1-b.delay))),e=1-(1-kk)*(1-kk),sc=1-.3*kk;
     gc.setTransform(CK,0,0,CK,c.u*N*CK,c.v*N*CK);gc.rotate(c.ang);
     gc.translate(b.cx*ps+Math.cos(b.dir)*b.spd*w*e,b.cy*ps+Math.sin(b.dir)*b.spd*w*e);gc.rotate(b.spin*e);gc.scale(sc,sc);
     gc.globalAlpha=c.a*Math.pow(1-kk,1.3);
@@ -688,10 +688,12 @@ function frame(now){
   if(paused){lx=.5;ly=.5}else if(mx!=null){lx=mx;ly=my}else if(tilt.on&&tilt.got){lx=tilt.x;ly=tilt.y}else if(focusS){lx=focusS.hx;ly=focusS.hy}else{lx=.5+.2*Math.sin(t*.00022);ly=.5+.2*Math.cos(t*.00017)}
   var lk=paused?.2:reduced?.02:.07;sx+=(lx-sx)*lk;sy+=(ly-sy)*lk;dish.style.setProperty('--lx',sx*100+'%');dish.style.setProperty('--ly',sy*100+'%');
   g.globalCompositeOperation='source-over';g.clearRect(0,0,N,N);
-  /* the agar drifts slowly about its home spot (a slow figure of eight, a couple of pixels each way); drawn a little
-     oversized so the edges never show */
-  var bm=4,bdx=2.2*Math.sin(t*.00011)+.8*Math.sin(t*.00029+1),bdy=1.8*Math.sin(t*.00008+2)+.8*Math.cos(t*.00023);
-  g.drawImage(bg,-bm+bdx,-bm+bdy,N+2*bm,N+2*bm);
+  g.drawImage(bg,0,0);
+  /* the agar drifts slowly about its home spot (a slow figure of eight, about 2% of the plate each way). It's moved with a CSS
+     transform rather than redrawn at an offset: the art is only 128px, so redrawing it shifted resamples it and steps/shimmers
+     (worst on phones); a transform glides smoothly. Scaled up a little more than the cells (1.05) so the edges never show. */
+  var bdx=1.7*Math.sin(t*.00011)+.6*Math.sin(t*.00029+1),bdy=1.4*Math.sin(t*.00008+2)+.6*Math.cos(t*.00023);
+  cv.style.transform='translate('+bdx.toFixed(3)+'%,'+bdy.toFixed(3)+'%) scale(1.1)';
   SPK.forEach(function(s,i){g.globalAlpha=.25+.6*Math.abs(Math.sin(t*.0014+i));g.fillStyle=s.c;g.fillRect(s.x|0,s.y|0,1,1)});g.globalAlpha=1;
   /* cells go on their own high-res canvas (drawn 8x finer than the background, so their thin moving parts stay smooth) */
   if(cc.width!==N*CK){cc.width=cc.height=N*CK}gc.setTransform(1,0,0,1,0,0);gc.clearRect(0,0,cc.width,cc.height);gc.imageSmoothingEnabled=false;
