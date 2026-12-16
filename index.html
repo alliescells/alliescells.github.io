@@ -41,7 +41,7 @@ h1{font-size:clamp(1.3rem,6.4cqw,3.4rem);margin:0;color:var(--paper);letter-spac
 .stage{display:grid;place-items:center;padding:14px 6px 51px}
 .dish{--lx:50%;--ly:50%;position:relative;z-index:1;width:min(96vw,calc(100vh - 6rem),1100px);width:min(96vw,calc(100svh - 6rem),1100px);container-type:inline-size;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#05040c;
 box-shadow:0 0 0 4px #05040c,0 0 0 9px #6e6a8a,0 0 0 11px #2b2840,0 0 0 13px #a7a3c4,0 0 0 16px #14122a,0 24px 60px #000c,0 0 70px 6px #7a3cff40,0 0 190px 50px #4a22b02e,inset 0 0 30px #000b;touch-action:pan-y}
-canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto;filter:blur(4px);filter:blur(.4cqw);transform:scale(1.05)}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto;filter:blur(2px);filter:blur(.2cqw);transform:scale(1.05)}
 .win{display:block;height:100%;aspect-ratio:1;overflow:hidden}
 .strip{display:block;height:100%;width:calc(var(--n)*100%);max-width:none;image-rendering:pixelated;animation:sheet calc(var(--n)*.18s) steps(var(--n)) infinite}
 @keyframes sheet{to{transform:translateX(-100%)}}
@@ -88,18 +88,8 @@ a.sp.mini{text-decoration:none!important}
 .hint{text-align:center;color:var(--dim);margin:14px auto 0;padding:0 18px;max-width:34rem}
 .zoom{position:absolute;inset:0;transition:transform .7s cubic-bezier(.5,0,.2,1),filter .7s ease}
 .dish.zooming .zoom,.dish.open .zoom{filter:blur(7px)}
-/* Focus mode: rack focus from the specimens down to the microbes in the agar */
-#cv,#cc{transition:filter .7s ease}
-.layer,.title{transition:filter .7s ease,opacity .7s ease}
-.dish.focus #cc{filter:none}
-.dish.focus #cv{filter:blur(0px);filter:blur(.15cqw);image-rendering:pixelated} /* focus: background blur (normally .4cqw); pixelated = no smoothing when the 128px art is stretched */
-.dish.focus .layer,.dish.focus .title{filter:blur(8px);opacity:.18;pointer-events:none}
-.dish.focus .tag a{pointer-events:none}
-.fbtn{position:absolute;left:50%;top:86%;z-index:3;width:44px;height:44px;margin-left:-22px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(10,6,28,.55),rgba(10,6,28,0) 72%);color:var(--paper);opacity:.5;cursor:var(--cur-point);transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
-.fbtn:hover,.fbtn:focus-visible,.fbtn[aria-pressed=true]{opacity:1;transform:scale(1.1)}
-.fbtn img,.fbtn svg{display:block;width:32px;height:32px;image-rendering:pixelated}
-.dish.open .fbtn,.dish.zooming .fbtn{visibility:hidden}
-html.hc .fbtn{opacity:1}
+/* background microbes crumble away when tapped */
+.dish.pokable{cursor:var(--cur-point)}
 footer{text-align:center;color:var(--dim);padding:10px 16px 22px}
 .credit{display:grid;grid-template-columns:1fr auto 1fr;gap:.45em;align-items:center;margin:0}.credit .cl{text-align:right}.credit .cr{text-align:left}.credit .cd{font-size:1.5em;line-height:1}
 @media (max-width:700px){.tiltw{display:none!important}.credit{font-size:.88rem}}
@@ -274,7 +264,6 @@ a,button,[role=button],summary,label,select,input,.sp{cursor:var(--cur-point)}
     <div class="layer" id="layer"></div></div>
     <div class="title"><h1 id="h1">Allie's Cells</h1><canvas id="logo" aria-hidden="true" hidden></canvas><p class="tag">Exploring the <b><a href="https://www.latin-is-simple.com/en/vocabulary/noun/3390/" target="_blank" rel="noopener">bestiolae</a></b> of Earth</p></div>
     <div class="glass" aria-hidden="true"></div>
-    <button class="fbtn" id="focusB" type="button" aria-pressed="false" aria-label="Focus on the microbes" title="Focus on the microbes"><img src="assets/focus.png" alt="" onerror="this.outerHTML='&lt;svg viewBox=&quot;0 0 16 16&quot; aria-hidden=&quot;true&quot;&gt;&lt;circle cx=&quot;8&quot; cy=&quot;8&quot; r=&quot;6&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.5&quot;/&gt;&lt;circle cx=&quot;8&quot; cy=&quot;8&quot; r=&quot;2&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;'"></button>
     <div class="lens" id="dlg" role="dialog" aria-modal="true" aria-labelledby="pt">
       <div class="pan" id="pan"></div>
       <button class="nav prev" id="prevB" type="button"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter"/></svg></button>
@@ -437,16 +426,6 @@ prevB.onclick=function(){go(-1)};nextB.onclick=function(){go(1)};
 function setInert(on){[zoom].concat([].slice.call(document.querySelectorAll('.hint,footer'))).forEach(function(n){n.inert=!!on})}
 function closeLens(){quiet=performance.now()+1000;magTo(1.5);dlg.classList.remove('on');dish.classList.remove('open');dish.classList.remove('zooming');setInert(0);zoom.style.transform='';S[cur].el.focus()}
 dish.addEventListener('click',function(e){if(dish.classList.contains('open')&&!dlg.contains(e.target))closeLens()});
-/* Focus button: blurs the specimens and title, sharpens the microbes, turret clicks to 100x. Tap anywhere on the dish or Esc to come back. */
-var focusB=$('focusB');
-function setFocus(on){
-  dish.classList.toggle('focus',on);layer.inert=on;
-  focusB.setAttribute('aria-pressed',on?'true':'false');
-  var l=on?'Back to the specimens':'Focus on the microbes';focusB.setAttribute('aria-label',l);focusB.title=l;
-  magTo(on?3:1.5);
-}
-focusB.onclick=function(e){e.stopPropagation();if(!busy&&!dish.classList.contains('open'))setFocus(!dish.classList.contains('focus'))};
-dish.addEventListener('click',function(e){if(dish.classList.contains('focus')&&!focusB.contains(e.target))setFocus(false)});
 /* clicking anywhere off the plate (the page around the dish) closes it too */
 document.addEventListener('click',function(e){var t=e.target;if(!dish.classList.contains('open')||busy||dish.contains(t)||lb.classList.contains('on')||$('a11yPanel').classList.contains('on')||(t.closest&&t.closest('#a11yPanel,#a11yTab,a,button,.ico')))return;closeLens()});
 document.addEventListener('keydown',function(e){
@@ -458,7 +437,6 @@ document.addEventListener('keydown',function(e){
       if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
     return;
   }
-  if(e.key==='Escape'&&dish.classList.contains('focus')){setFocus(false);$('focusB').focus();return}
   if(!dish.classList.contains('open'))return;
   if(e.key==='Escape'){closeLens();return}
   if(e.key==='ArrowLeft'){go(-1);return}
@@ -550,10 +528,11 @@ var CELL_SRC='assets/microbe.png',cellImg=null,CF=16,CV=1,VT=0,C=[];
    glide = no appendages (slow gliding along curving paths)
    drift = the last frame: no swimming, just Brownian jostling and a slow tumble */
 var MOTILITY=['flag','cilia','glide'],FCOL=[];
+var FLAG_COUNTS=[1,1,1,1,2,2,3,4,5]; /* how many flagella a flagellated cell can have; repeats make a count more likely */
 /* appendage colours come from each frame's own outline pixel, so every colour variant gets matching flagella and cilia */
 function cellColours(im){FCOL=[];try{var k=document.createElement('canvas');k.width=im.naturalWidth;k.height=im.naturalHeight;var x=k.getContext('2d');x.drawImage(im,0,0);
   for(var f=0;f<CV;f++){var d=x.getImageData(VT?1:f*CF+1,VT?f*CF+2:2,1,1).data;
-    if(d[3]>128)FCOL[f]={flag:'rgb('+d[0]+','+d[1]+','+d[2]+')',cilia:'rgb('+(d[0]*.6|0)+','+(d[1]*.6|0)+','+(d[2]*.6|0)+')'}}}catch(e){} /* file:// can block reading pixels: fall back below */}
+    if(d[3]>128)FCOL[f]={flag:'rgb('+d[0]+','+d[1]+','+d[2]+')',cilia:'rgb('+(d[0]*.85|0)+','+(d[1]*.85|0)+','+(d[2]*.85|0)+')'}}}catch(e){} /* file:// can block reading pixels: fall back below */}
 /* Collisions: each rod is a capsule (a line segment with rounded ends), the drifter a circle. Overlapping cells are pushed
    apart equally, swimmers turn to slide along whatever they hit, and an off-centre bump gives a little spin. */
 function cellShape(c){var w=CF*CELL_SCALE,ps=w/CF,X=c.u*N,Y=c.v*N;
@@ -567,7 +546,7 @@ function segClosest(A,B){ /* closest points between segments A and B: returns [a
     s=dn>1e-9?cl((b*f-cc*e)/dn):0;u=(b*s+f)/e;if(u<0){u=0;s=cl(-cc/a)}else if(u>1){u=1;s=cl((b-cc)/a)}}}
   return [A.x0+d1x*s,A.y0+d1y*s,B.x0+d2x*u,B.y0+d2y*u]}
 function collideCells(){
-  var L=C.length,sh=[],i,j;for(i=0;i<L;i++)sh.push(C[i].kd?cellShape(C[i]):null);
+  var L=C.length,sh=[],i,j;for(i=0;i<L;i++)sh.push(C[i].kd&&!C[i].dying?cellShape(C[i]):null);
   for(i=0;i<L;i++){var A=sh[i];if(!A)continue;
     for(j=i+1;j<L;j++){var B=sh[j];if(!B)continue;
       var R=A.r+B.r;if(Math.abs((A.x0+A.x1)-(B.x0+B.x1))/2>R+CF*CELL_SCALE||Math.abs((A.y0+A.y1)-(B.y0+B.y1))/2>R+CF*CELL_SCALE)continue;
@@ -582,33 +561,118 @@ function collideCells(){
         c.w=(c.w||0)+(ax*qy-ay*qx)*.00004});
     }}
 }
+/* Tap a microbe and it crumbles: the sprite breaks into its own 2x2-pixel pieces, which come away from the edges first,
+   drift slowly apart, tumble, shrink, grey and fade (about 1.8 s). A fresh random cell then fades in somewhere else on the
+   plate, so the population stays the same. The nearest cell within a generous radius is picked, since they're small and blurred. */
+var DIE_MS=1800,BIT=2; /* BIT = piece size in sprite pixels */
+function dishToCell(e){var r=dish.getBoundingClientRect();return {u:.5+((e.clientX-r.left)/r.width-.5)/1.05,v:.5+((e.clientY-r.top)/r.height-.5)/1.05,W:r.width}} /* cell canvas is scaled 1.05 about the centre */
+function nearestCell(p){var R=Math.max(.045,30/p.W),best=null,bd=R;C.forEach(function(c){if(!c.kd||c.dying||(c.born&&performance.now()-c.born<600))return;var d=Math.hypot(c.u-p.u,c.v-p.v);if(d<bd){bd=d;best=c}});return best}
+function killCell(c){
+  c.dying=performance.now();c.bits=[];var nb=Math.ceil(CF/BIT),mid=CF/2,maxd=Math.hypot(mid,mid);
+  for(var i=0;i<nb;i++)for(var j=0;j<nb;j++){var cx=i*BIT+BIT/2-mid,cy=j*BIT+BIT/2-mid,dd=Math.hypot(cx,cy);
+    c.bits.push({i:i,j:j,cx:cx,cy:cy,dir:Math.atan2(cy,cx)+(Math.random()-.5)*.9,spd:.18+Math.random()*.3,spin:(Math.random()-.5)*2.4,
+      delay:(1-dd/maxd)*.4+Math.random()*.12})} /* outer pieces go first */
+}
+function respawnCell(c){
+  /* the new cell enters from just past the rim of the plate (hidden under its edge), heading inward, and fades in as it comes */
+  var a=Math.random()*6.283,r=.53,h=a+Math.PI+(Math.random()-.5)*1.1;
+  c.u=.5+Math.cos(a)*r;c.v=.5+Math.sin(a)*r;c.hd=c.ang=h;c.w=0;c.tum=0;c.vr=Math.random();c.kd=null;c.nf=0;c.tails=null;c.fq=null;c.fp=0;c.dying=0;c.bits=null;c.born=performance.now();
+  c.bx=Math.cos(h)*.0012;c.by=Math.sin(h)*.0012; /* a drifter can't swim, so it gets a gentle nudge in */
+}
+function drawDying(c,fr,w,now){
+  var k=Math.min(1,(now-c.dying)/DIE_MS),ps=w/CF,sx0=VT?0:fr*CF,sy0=VT?fr*CF:0;
+  if('filter' in gc)gc.filter='grayscale('+Math.min(1,k*1.5)+') brightness('+(1-.3*k)+')';
+  var col=FCOL[fr]||{flag:'#2b7a5c',cilia:'#174536'};gc.lineCap='round';
+  /* flagella snap into short lengths, tip first, which drift off and fade */
+  if(c.kd==='flag'&&c.fq){gc.setTransform(CK,0,0,CK,0,0);gc.strokeStyle=col.flag;
+    c.fq.forEach(function(Q,fi){var M=Q.length;for(var i=1;i<M;i++){
+      var dl=(1-i/M)*.3+((i*7+fi*13)%5)*.03,kk=Math.max(0,Math.min(1,(k-dl)/.7)),e=1-(1-kk)*(1-kk),
+          an=((i*2.39+fi*1.7)%6.283),dx=Math.cos(an)*ps*1.6*e,dy=Math.sin(an)*ps*1.6*e;
+      gc.globalAlpha=c.a*Math.pow(1-kk,1.4);gc.lineWidth=(.42-.24*(i/M))*(c.nf>2?.8:1)*(1-.5*kk);
+      gc.beginPath();gc.moveTo(Q[i-1][0]+dx,Q[i-1][1]+dy);gc.lineTo(Q[i][0]+dx,Q[i][1]+dy);gc.stroke()}})}
+  /* cilia come loose, frozen mid-beat, and drift outward as they fade */
+  if(c.kd==='cilia'){var CI=ciliaLayout(w,ps);gc.setTransform(CK,0,0,CK,c.u*N*CK,c.v*N*CK);gc.rotate(c.ang);gc.strokeStyle=col.cilia;gc.lineWidth=.15;
+    CI.forEach(function(q,j){var dl=((j*7)%10)/10*.3,kk=Math.max(0,Math.min(1,(k-dl)/.65)),e=1-(1-kk)*(1-kk),P2=ciliumPath(q,c.cyc||0),
+      ox=q.nx*ps*1.4*e,oy=q.ny*ps*1.4*e;gc.globalAlpha=c.a*Math.pow(1-kk,1.4);
+      gc.beginPath();gc.moveTo(q.x+ox,q.y+oy);gc.quadraticCurveTo(P2[0]+ox,P2[1]+oy,P2[2]+ox,P2[3]+oy);gc.stroke()})}
+  c.bits.forEach(function(b){
+    var kk=Math.max(0,Math.min(1,(k-b.delay)/(1-b.delay))),e=1-(1-kk)*(1-kk),sc=1-.55*kk;
+    gc.setTransform(CK,0,0,CK,c.u*N*CK,c.v*N*CK);gc.rotate(c.ang);
+    gc.translate(b.cx*ps+Math.cos(b.dir)*b.spd*w*e,b.cy*ps+Math.sin(b.dir)*b.spd*w*e);gc.rotate(b.spin*e);gc.scale(sc,sc);
+    gc.globalAlpha=c.a*Math.pow(1-kk,1.3);
+    gc.drawImage(cellImg,sx0+b.i*BIT,sy0+b.j*BIT,BIT,BIT,-BIT*ps/2,-BIT*ps/2,BIT*ps,BIT*ps)});
+  if('filter' in gc)gc.filter='none';
+}
+dish.addEventListener('click',function(e){
+  if(dish.classList.contains('open')||dish.classList.contains('zooming')||busy||!cellImg)return;
+  if(e.target.closest&&e.target.closest('.sp,a,button,.lens'))return;
+  var c=nearestCell(dishToCell(e));if(c)killCell(c);
+});
+dish.addEventListener('pointermove',function(e){if(e.pointerType!=='mouse'||dish.classList.contains('open'))return;
+  var on=!!(cellImg&&!(e.target.closest&&e.target.closest('.sp,a,button'))&&nearestCell(dishToCell(e)));dish.classList.toggle('pokable',on)});
+dish.addEventListener('pointerleave',function(){dish.classList.remove('pokable')});
 function drawCell(c,fr,kind,w){
   var col=FCOL[fr]||{flag:'#2b7a5c',cilia:'#174536'},ps=w/CF,ph=(c.fp=c.fp||Math.random()*6.283),X=c.u*N,Y=c.v*N,ca=Math.cos(c.ang),sa=Math.sin(c.ang),i;
   gc.lineCap='round';gc.lineJoin='round';
   if(kind==='flag'){
-    /* flagellum: a rope that trails the cell's path (each point follows the one before), with a travelling wave on top */
-    var M=12,seg=.36,ax=X-ca*w*.46,ay=Y-sa*w*.46,T=c.tail;
-    if(!T||Math.hypot(T[0][0]-ax,T[0][1]-ay)>2){T=c.tail=[];for(i=0;i<M;i++)T.push([ax-ca*seg*i,ay-sa*seg*i])}
-    T[0][0]=ax;T[0][1]=ay;
-    for(i=1;i<M;i++){var dx=T[i][0]-T[i-1][0],dy=T[i][1]-T[i-1][1],d=Math.hypot(dx,dy)||1;T[i][0]=T[i-1][0]+dx/d*seg;T[i][1]=T[i-1][1]+dy/d*seg}
-    var beat=c.tum>0?.007:.018,Q=[];
-    for(i=0;i<M;i++){var a=T[Math.max(0,i-1)],b=T[Math.min(M-1,i+1)],tx=b[0]-a[0],ty=b[1]-a[1],tl=Math.hypot(tx,ty)||1,s2=i/(M-1),
-      off=(i?.55*Math.pow(s2,.7):0)*Math.sin(s2*8-t*beat+ph);Q.push([T[i][0]-ty/tl*off,T[i][1]+tx/tl*off])}
+    /* flagella (1 to 5, picked once per cell; one is most common): a tuft from the rear pole. Each is a rope that trails the
+       cell's path (each point follows the one before), fanned out a little, with its own travelling wave on top. */
+    if(!c.nf)c.nf=FLAG_COUNTS[(Math.random()*FLAG_COUNTS.length)|0];
+    if(!c.tails)c.tails=[];
+    var nf=c.nf,M=13,beat=c.tum>0?.007:.018,thin=nf>2?.8:1,px2=-sa,py2=ca; /* px2,py2 = the cell's sideways direction */
     gc.setTransform(CK,0,0,CK,0,0);gc.strokeStyle=col.flag;
-    for(i=1;i<M;i++){gc.lineWidth=.2-.12*(i/M);gc.beginPath();gc.moveTo(Q[i-1][0],Q[i-1][1]);gc.lineTo(Q[i][0],Q[i][1]);gc.stroke()}
+    for(var fi=0;fi<nf;fi++){
+      var fan=nf>1?fi/(nf-1)*2-1:0,yo=fan*ps*1.5,seg=.42*(1-.08*Math.abs(fan)), /* fan: -1..1 across the pole */
+          xo=w*.46-ps*.7*fan*fan,ax=X-ca*xo+px2*yo,ay=Y-sa*xo+py2*yo,T=c.tails[fi],fph=ph+fi*2.1;
+      if(!T||Math.hypot(T[0][0]-ax,T[0][1]-ay)>2){T=c.tails[fi]=[];for(i=0;i<M;i++)T.push([ax-ca*seg*i,ay-sa*seg*i])}
+      T[0][0]=ax;T[0][1]=ay;
+      for(i=1;i<M;i++){var dx=T[i][0]-T[i-1][0],dy=T[i][1]-T[i-1][1],d=Math.hypot(dx,dy)||1;T[i][0]=T[i-1][0]+dx/d*seg;T[i][1]=T[i-1][1]+dy/d*seg}
+      var Q=[];
+      for(i=0;i<M;i++){var a=T[Math.max(0,i-1)],b=T[Math.min(M-1,i+1)],tx=b[0]-a[0],ty=b[1]-a[1],tl=Math.hypot(tx,ty)||1,s2=i/(M-1),
+        off=(i?.7*Math.pow(s2,.7):0)*Math.sin(s2*8-t*beat*(1+.06*fi)+fph)+fan*s2*ps*1.3;Q.push([T[i][0]-ty/tl*off,T[i][1]+tx/tl*off])}
+      (c.fq||(c.fq=[]))[fi]=Q; /* kept so a dying cell can break its flagella up */
+      for(i=1;i<M;i++){gc.lineWidth=(.42-.24*(i/M))*thin;gc.beginPath();gc.moveTo(Q[i-1][0],Q[i-1][1]);gc.lineTo(Q[i][0],Q[i][1]);gc.stroke()}
+    }
   }
   /* the art */
   gc.setTransform(CK,0,0,CK,X*CK,Y*CK);gc.rotate(c.ang);
   gc.drawImage(cellImg,VT?0:fr*CF,VT?fr*CF:0,CF,CF,-w/2,-w/2,w,w);
   if(kind==='cilia'){
-    /* fine cilia from the body edges, beating in a metachronal wave (each one a little behind the one in front) */
-    gc.strokeStyle=col.cilia;gc.lineWidth=.08;
-    for(var sd=-1;sd<=1;sd+=2)for(var j=0;j<8;j++){
-      var bx=-w/2+ps*(.9+j*.82),by=sd*2*ps,bt=Math.sin(t*.016-j*.8+ph),lean=.6*bt,L=.55,
-          mx=bx+Math.sin(lean)*L*.5-.1*bt,my=by+sd*Math.cos(lean)*L*.5,ex=bx+Math.sin(lean*1.4)*L,ey=by+sd*Math.cos(lean*1.4)*L;
-      gc.beginPath();gc.moveTo(bx,by);gc.quadraticCurveTo(mx,my,ex,ey);gc.stroke()}
+    /* Cilia all round the cell, each beating in two phases like real cilia:
+         power stroke   (~35% of the cycle, fast): held straight and stiff, swept from pointing forward to pointing back;
+         recovery stroke (~65%, slower): bent, the base leads and the tip trails, swinging forward close to the surface.
+       Neighbours are slightly out of step, so metachronal waves run from the rear toward the front (opposite to the power
+       stroke, as in Paramecium). */
+    var CI=ciliaLayout(w,ps),cyc=c.cyc=t*CIL_BEAT+ph;
+    gc.strokeStyle=col.cilia;gc.lineWidth=.15;
+    for(var j=0;j<CI.length;j++){var P2=ciliumPath(CI[j],cyc);gc.beginPath();gc.moveTo(CI[j].x,CI[j].y);gc.quadraticCurveTo(P2[0],P2[1],P2[2],P2[3]);gc.stroke()}
   }
 }
+/* one cilium at beat time f: returns its bend point and tip */
+function ciliumPath(q,cyc){
+  var f=cyc+q.k,ph1=f-Math.floor(f),th1,th2,h2=CIL_LEN/2;
+  if(ph1<.35){th1=th2=-1.2+2.4*ease(ph1/.35)}
+  else{var r=(ph1-.35)/.65;th1=1.2-2.4*ease(r);th2=th1+1.3*Math.sin(Math.PI*r)}
+  var c1=Math.cos(th1),s1=Math.sin(th1),c2=Math.cos(th2),s2=Math.sin(th2),
+      jx=q.x+(q.nx*c1+q.rx*s1)*h2,jy=q.y+(q.ny*c1+q.ry*s1)*h2;
+  return [jx,jy,jx+(q.nx*c2+q.rx*s2)*h2,jy+(q.ny*c2+q.ry*s2)*h2]}
+function ease(x){return x<.5?2*x*x:1-2*(1-x)*(1-x)}
+/* Where the cilia sit: evenly spaced round the rod's outline (a rounded rectangle matching the sprite, 8 x 4 px), each with
+   its outward normal (n) and the direction along the surface toward the rear (r) that its power stroke sweeps. Cached. */
+var CIL_N=26,CIL_LEN=.85,CIL_BEAT=.0017,ciliaCache=null;
+function ciliaLayout(w,ps){
+  if(ciliaCache&&ciliaCache.w===w)return ciliaCache.list;
+  var a=4*ps,b=2*ps,pw=4,S=400,pts=[],len=[0],i;
+  for(i=0;i<=S;i++){var u=i/S*2*Math.PI,cu=Math.cos(u),su=Math.sin(u),
+    x=a*Math.sign(cu)*Math.pow(Math.abs(cu),2/pw),y=b*Math.sign(su)*Math.pow(Math.abs(su),2/pw);pts.push([x,y]);
+    if(i)len.push(len[i-1]+Math.hypot(x-pts[i-1][0],y-pts[i-1][1]))}
+  var tot=len[S],list=[],k=0;
+  for(var j=0;j<CIL_N;j++){var tgt=(j+.5)/CIL_N*tot;while(len[k+1]<tgt)k++;
+    var P=pts[k],x0=P[0],y0=P[1],gx=Math.sign(x0)*Math.pow(Math.abs(x0)/a,pw-1)/a,gy=Math.sign(y0)*Math.pow(Math.abs(y0)/b,pw-1)/b,gl=Math.hypot(gx,gy)||1,
+        nx=gx/gl,ny=gy/gl,rx=-ny,ry=nx;
+    if(rx>0||(rx===0&&ry*y0<0)){rx=-rx;ry=-ry} /* make r point toward the rear (-x), or away from the middle at the tips */
+    list.push({x:x0,y:y0,nx:nx,ny:ny,rx:rx,ry:ry,k:(a-x0)/(2*a)*1.6})} /* k: phase lag, so waves travel from rear to front */
+  ciliaCache={w:w,list:list};return list}
 (function(){var im=new Image();im.onload=function(){VT=im.naturalHeight>im.naturalWidth?1:0;CF=VT?im.naturalWidth:im.naturalHeight;CV=Math.max(1,Math.floor((VT?im.naturalHeight:im.naturalWidth)/CF));cellImg=im;cellColours(im);console.log('microbe.png loaded:',im.naturalWidth+'x'+im.naturalHeight,'->',CV,'frames of',CF+'px')};im.onerror=function(){console.error('Could not load '+CELL_SRC+' (check the file name, folder and capitalisation)')};im.src=CELL_SRC})();
 /* Motility (set per cell on its first frame, see MOTILITY): flagellated cells run and tumble (straight runs, brief tumbles to a
    new heading, runs lengthen when heading up the nutrient gradient = chemotaxis, here toward the light); ciliated and gliding
@@ -623,12 +687,17 @@ function frame(now){
   var lx=.5,ly=.5;
   if(paused){lx=.5;ly=.5}else if(mx!=null){lx=mx;ly=my}else if(tilt.on&&tilt.got){lx=tilt.x;ly=tilt.y}else if(focusS){lx=focusS.hx;ly=focusS.hy}else{lx=.5+.2*Math.sin(t*.00022);ly=.5+.2*Math.cos(t*.00017)}
   var lk=paused?.2:reduced?.02:.07;sx+=(lx-sx)*lk;sy+=(ly-sy)*lk;dish.style.setProperty('--lx',sx*100+'%');dish.style.setProperty('--ly',sy*100+'%');
-  g.globalCompositeOperation='source-over';g.clearRect(0,0,N,N);g.drawImage(bg,0,0);
+  g.globalCompositeOperation='source-over';g.clearRect(0,0,N,N);
+  /* the agar drifts slowly about its home spot (a slow figure of eight, a couple of pixels each way); drawn a little
+     oversized so the edges never show */
+  var bm=4,bdx=2.2*Math.sin(t*.00011)+.8*Math.sin(t*.00029+1),bdy=1.8*Math.sin(t*.00008+2)+.8*Math.cos(t*.00023);
+  g.drawImage(bg,-bm+bdx,-bm+bdy,N+2*bm,N+2*bm);
   SPK.forEach(function(s,i){g.globalAlpha=.25+.6*Math.abs(Math.sin(t*.0014+i));g.fillStyle=s.c;g.fillRect(s.x|0,s.y|0,1,1)});g.globalAlpha=1;
-  /* cells go on their own high-res canvas, so focus mode can sharpen them while the agar stays soft */
+  /* cells go on their own high-res canvas (drawn 8x finer than the background, so their thin moving parts stay smooth) */
   if(cc.width!==N*CK){cc.width=cc.height=N*CK}gc.setTransform(1,0,0,1,0,0);gc.clearRect(0,0,cc.width,cc.height);gc.imageSmoothingEnabled=false;
   if(cellImg&&!paused)collideCells();
   if(cellImg)C.forEach(function(c){
+    if(c.dying){var fr0=Math.min(CV-1,(c.vr*CV)|0);if(now-c.dying>=DIE_MS)respawnCell(c);else{drawDying(c,fr0,CF*CELL_SCALE,now);return}}
     var w=CF*CELL_SCALE,fr=Math.min(CV-1,(c.vr*CV)|0),kind=c.kd;
     if(!kind){kind=c.kd=fr===CV-1&&CV>1?'drift':MOTILITY[(Math.random()*MOTILITY.length)|0];
       if(kind==='flag'){c.glide=false;c.spd=.005+Math.random()*.002}else if(kind==='cilia'){c.glide=true;c.spd=.003+Math.random()*.0015}else if(kind==='glide'){c.glide=true;c.spd=.0016+Math.random()*.0012}}
@@ -659,7 +728,7 @@ function frame(now){
       var da=Math.atan2(Math.sin(c.hd-c.ang),Math.cos(c.hd-c.ang)),tau=c.glide?420:c.tum>0?190:260,w0=1/tau;
       c.w=(c.w||0)+(w0*w0*da-2*w0*(c.w||0))*dt;c.ang+=c.w*dt;
     }
-    gc.globalAlpha=c.a;drawCell(c,fr,kind,w);
+    gc.globalAlpha=c.a*(c.born?Math.min(1,(now-c.born)/2500):1);drawCell(c,fr,kind,w); /* a respawned cell fades in */
   });gc.globalAlpha=1;
   var W=dish.clientWidth,A=W*.014;
   S.forEach(function(s){
